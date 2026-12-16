@@ -828,8 +828,9 @@ static struct floating_point_components get_normalized_components(bool negative,
     }
   }
   else { /* precision == 0, components.fractional is then also 0 */
-    /* Banker's rounding: Round towards the even number (making the mean error 0) */
-    components.integral += (scaled_remainder == rounding_threshold && components.integral & 1U);
+    /* Round to nearest; on a tie, use banker's rounding: Round towards the even number (making the mean error 0) */
+    components.integral += (scaled_remainder > rounding_threshold) ||
+                           (scaled_remainder == rounding_threshold && components.integral & 1U);
   }
   return components;
 }
