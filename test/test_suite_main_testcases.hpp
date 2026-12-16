@@ -1317,3 +1317,22 @@ PRINTF_TEST_CASE(exponential_with_zero_precision_rounds_half_to_even)
   PRINTING_CHECK("2e+01",                   ==, sprintf_, buffer, "%.1g", 15.0);
   PRINTING_CHECK("1e+02",                   ==, sprintf_, buffer, "%.1g", 95.0);
 }
+
+PRINTF_TEST_CASE(exponential_with_zero_precision_rounds_to_nearest)
+{
+  char buffer[base_buffer_size];
+  (void) buffer;
+  // Not a tie: the leading digit must be rounded up when the rest is above half
+  PRINTING_CHECK("3e+01",                   ==, sprintf_, buffer, "%.0e", 27.0);
+  PRINTING_CHECK("3e-01",                   ==, sprintf_, buffer, "%.0e", 0.27);
+  PRINTING_CHECK("3e+05",                   ==, sprintf_, buffer, "%.0e", 270000.0);
+  PRINTING_CHECK("1e+05",                   ==, sprintf_, buffer, "%.0e", 99999.5);
+  PRINTING_CHECK("-3e+01",                  ==, sprintf_, buffer, "%.0e", -27.0);
+  PRINTING_CHECK("3.e+01",                  ==, sprintf_, buffer, "%#.0e", 27.0);
+  // ... and below half, it is kept
+  PRINTING_CHECK("2e+01",                   ==, sprintf_, buffer, "%.0e", 24.0);
+
+  // The same goes for the g specifier when it uses exponential notation
+  PRINTING_CHECK("3e+01",                   ==, sprintf_, buffer, "%.1g", 27.0);
+  PRINTING_CHECK("7e+15",                   ==, sprintf_, buffer, "%.1g", 6931003036771620.0);
+}
