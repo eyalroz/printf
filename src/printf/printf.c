@@ -1207,7 +1207,9 @@ static void print_floating_point(output_gadget_t* output, floating_point_t value
 
   /* limit precision so that our integer holding the fractional part does not overflow */
   while ((len < PRINTF_DECIMAL_BUFFER_SIZE) && (precision > PRINTF_MAX_SUPPORTED_PRECISION)) {
-    buf[len++] = '0'; /* This respects the precision in terms of result length only */
+    if (!(flags & FLAGS_ADAPT_EXP) || (flags & FLAGS_HASH)) {
+      buf[len++] = '0'; /* This respects the precision in terms of result length only */
+    }
     precision--;
   }
 
