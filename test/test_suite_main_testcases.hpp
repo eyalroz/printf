@@ -1336,3 +1336,20 @@ PRINTF_TEST_CASE(exponential_with_zero_precision_rounds_to_nearest)
   PRINTING_CHECK("3e+01",                   ==, sprintf_, buffer, "%.1g", 27.0);
   PRINTING_CHECK("7e+15",                   ==, sprintf_, buffer, "%.1g", 6931003036771620.0);
 }
+
+PRINTF_TEST_CASE(g_specifier_precision_above_maximum_supported)
+{
+  char buffer[base_buffer_size];
+  (void) buffer;
+  // Without the # flag, %g drops trailing zeros, so the zeros standing in for
+  // the precision beyond what we support must not be printed either
+  PRINTING_CHECK("100",                     ==, sprintf_, buffer, "%.*g", PRINTF_MAX_SUPPORTED_PRECISION + 1, 100.0);
+  PRINTING_CHECK("1.5",                     ==, sprintf_, buffer, "%.*g", PRINTF_MAX_SUPPORTED_PRECISION + 3, 1.5);
+  PRINTING_CHECK("0",                       ==, sprintf_, buffer, "%.*g", PRINTF_MAX_SUPPORTED_PRECISION + 1, 0.0);
+  PRINTING_CHECK("1e-05",                   ==, sprintf_, buffer, "%.*g", PRINTF_MAX_SUPPORTED_PRECISION + 1, 0.00001);
+  PRINTING_CHECK("-2.5",                    ==, sprintf_, buffer, "%.*G", PRINTF_MAX_SUPPORTED_PRECISION + 1, -2.5);
+#if PRINTF_MAX_SUPPORTED_PRECISION == 17
+  // ... while with the # flag they are kept
+  PRINTING_CHECK("1.50000000000000000",     ==, sprintf_, buffer, "%#.18g", 1.5);
+#endif
+}
