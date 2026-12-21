@@ -567,10 +567,14 @@ static void print_integer_finalization(output_gadget_t* output, char* buf, print
   /* pad with leading zeros */
   {
     if (!(flags & FLAGS_LEFT)) {
-      if (width && (flags & FLAGS_ZEROPAD) && (negative || (flags & (FLAGS_PLUS | FLAGS_SPACE)))) {
-        width--;
+      printf_size_t max_padded_len = PRINTF_INTEGER_BUFFER_SIZE;
+      if ((flags & FLAGS_ZEROPAD) && (negative || (flags & (FLAGS_PLUS | FLAGS_SPACE)))) {
+        max_padded_len--; /* leave room for the sign */
+        if (width) {
+          width--;
+        }
       }
-      while ((flags & FLAGS_ZEROPAD) && (len < width) && (len < PRINTF_INTEGER_BUFFER_SIZE)) {
+      while ((flags & FLAGS_ZEROPAD) && (len < width) && (len < max_padded_len)) {
         buf[len++] = '0';
       }
     }
@@ -899,10 +903,14 @@ static void print_broken_up_decimal(
 
   /* pad leading zeros */
   if (!(flags & FLAGS_LEFT) && (flags & FLAGS_ZEROPAD)) {
-    if (width && (number_.is_negative || (flags & (FLAGS_PLUS | FLAGS_SPACE)))) {
-      width--;
+    printf_size_t max_padded_len = PRINTF_DECIMAL_BUFFER_SIZE;
+    if (number_.is_negative || (flags & (FLAGS_PLUS | FLAGS_SPACE))) {
+      max_padded_len--; /* leave room for the sign */
+      if (width) {
+        width--;
+      }
     }
-    while ((len < width) && (len < PRINTF_DECIMAL_BUFFER_SIZE)) {
+    while ((len < width) && (len < max_padded_len)) {
       buf[len++] = '0';
     }
   }
