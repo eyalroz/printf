@@ -374,6 +374,12 @@ static inline int get_exp2(floating_point_with_bit_access x)
    */
   return (int)((x.U >> FP_TYPE_STORED_MANTISSA_BITS ) & FP_TYPE_EXPONENT_MASK) - FP_TYPE_BASE_EXPONENT;
 }
+
+static inline printf_fp_uint_t get_mantissa(floating_point_with_bit_access x)
+{
+  return x.U & (( (printf_fp_uint_t) 1 << FP_TYPE_STORED_MANTISSA_BITS ) - 1);
+}
+
 #define PRINTF_ABS(_x) SIGN( (_x) < 0, (_x) )
 
 #endif /* (PRINTF_SUPPORT_DECIMAL_SPECIFIERS || PRINTF_SUPPORT_EXPONENTIAL_SPECIFIERS) */
@@ -633,6 +639,11 @@ static void print_integer_finalization(output_gadget_t* output, char* buf, print
   out_rev_(output, buf, len, width, flags);
 }
 
+char char_for_digit(int digit, bool uppercase)
+{
+  return (char)(digit < 10 ? '0' + digit : (uppercase ? 'A' : 'a') + digit - 10);
+}
+
 /* An internal itoa-like function */
 static void print_integer(output_gadget_t* output, printf_unsigned_value_t value, bool negative, numeric_base_t base, printf_size_t precision, printf_size_t width, printf_flags_t flags)
 {
@@ -660,7 +671,7 @@ static void print_integer(output_gadget_t* output, printf_unsigned_value_t value
   else {
     do {
       const char digit = (char)(value % base);
-      buf[len++] = (char)(digit < 10 ? '0' + digit : (flags & FLAGS_UPPERCASE ? 'A' : 'a') + digit - 10);
+      buf[len++] = char_for_digit(digit, flags & FLAGS_UPPERCASE);
       value /= base;
     } while (value && (len < PRINTF_INTEGER_BUFFER_SIZE));
   }
@@ -1233,6 +1244,48 @@ static void print_floating_point(output_gadget_t* output, floating_point_t value
 
 #endif  /* (PRINTF_SUPPORT_DECIMAL_SPECIFIERS || PRINTF_SUPPORT_EXPONENTIAL_SPECIFIERS) */
 
+static void print_floating_point_hex_fraction(output_gadget_t* output, floating_point_t value, printf_size_t precision, printf_flags_t flags)
+{
+  char buffer[PRINTF_DECIMAL_BUFFER_SIZE];
+  printf_fp_uint_t mantissa_bits = (value == 0.0) ? 0 : get_mantissa(get_bit_access(value));
+  printf_size_t num_fraction_digits_printed = 0;
+  int found_non_zero = 0;
+  printf_size_t num_remaining_digits = (FP_TYPE_STORED_MANTISSA_BITS + (4-1)) / 4; /* dividing rounding-up */
+  /* We use 1 as our implicit leading digit above the mantissa; with the flag, this produces "0x1" */
+  print_integer(output, 1, false, BASE_HEX, 0, 3, flags | FLAGS_HASH);
+  while (num_remaining_digits-- > 0) {
+    int next_hex_digit = (int) (mantissa_bits & 0xFU); /* next digit _in reverse order_ which we flip below */
+    found_non_zero = found_non_zero || (next_hex_digit != 0);
+
+    if ( (flags & FLAGS_PRECISION) ? (num_remaining_digits < precision) : found_non_zero) {
+      buffer[num_fraction_digits_printed++] = char_for_digit(next_hex_digit, flags & FLAGS_UPPERCASE);
+    }
+    mantissa_bits >>= 4;
+  }
+  if (num_fraction_digits_printed > 0) {
+    putchar_via_gadget(output, '.');
+  }
+  out_rev_(output, buffer, num_fraction_digits_printed, 0, flags);
+}
+
+static void print_floating_point_hex_exponent(output_gadget_t* output, floating_point_t value)
+{
+  int exponent = (value == 0.0) ? 0 : get_exp2(get_bit_access(value));
+  printf_flags_t exponent_flags = FLAGS_LEFT | FLAGS_PLUS | FLAGS_INT | FLAGS_SIGNED;
+  print_integer(output, (printf_unsigned_value_t) PRINTF_ABS(exponent), (exponent < 0), BASE_DECIMAL, 0, 0, exponent_flags);
+}
+
+#ifdef PRINTF_SUPPORT_HEX_EXPONENTIAL_SPECIFIERS
+static void print_floating_point_hex(output_gadget_t* output, floating_point_t value, printf_size_t precision, printf_size_t width, printf_flags_t flags)
+{
+  printf_flags_t common_mantissa_flags = FLAGS_LEFT | (flags & FLAGS_UPPERCASE);
+  if (check_and_handle_special_values(output, value, width, flags)) { return; }
+  print_floating_point_hex_fraction(output, value, precision, common_mantissa_flags);
+  putchar_via_gadget(output, 'p'); /* exponent separator */
+  print_floating_point_hex_exponent(output, value);
+}
+#endif /* PRINTF_SUPPORT_HEX_EXPONENTIAL_SPECIFIERS */
+
 /*
  * Advances the format pointer past the flags, and returns the parsed flags
  * due to the characters passed
@@ -1503,6 +1556,16 @@ static inline void format_string_loop(output_gadget_t* output, const char* forma
         break;
       }
 #endif  /* PRINTF_SUPPORT_EXPONENTIAL_SPECIFIERS */
+#if PRINTF_SUPPORT_HEX_EXPONENTIAL_SPECIFIERS
+      case 'a':
+      case 'A': {
+        floating_point_t value = (flags & FLAGS_LONG_DOUBLE ? (floating_point_t) va_arg(args, long double) : (floating_point_t) va_arg(args, double));
+        if (*format == 'A') flags |= FLAGS_UPPERCASE;
+        print_floating_point_hex(output, value, precision, width, flags);
+        format++;
+        break;
+      }
+#endif /* PRINTF_SUPPORT_HEX_EXPONENTIAL_SPECIFIERS */
       case 'c' : {
         printf_size_t l = 1U;
         /* pre padding */

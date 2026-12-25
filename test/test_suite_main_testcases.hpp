@@ -1411,5 +1411,36 @@ PRINTF_TEST_CASE(subnormal_values_with_exponential_specifier) {
   PRINTING_CHECK("1.23457e-29",             ==, sprintf_, buffer, "%.5e", 1.2345678901234567e-29); // but "%.6e" fails
   PRINTING_CHECK("-9.8765e-33",             ==, sprintf_, buffer, "%.4e", -9.87654321099e-33); // but "%.5e" fails
 #endif // PRINTF_USE_DOUBLE_INTERNALLY
-
 }
+
+#if PRINTF_SUPPORT_HEX_EXPONENTIAL_SPECIFIERS
+PRINTF_TEST_CASE(hex_exponential_specifier) {
+  char buffer[base_buffer_size];
+  (void) buffer;
+
+  PRINTING_CHECK("0x1p+0",                ==, sprintf_, buffer, "%a",    1.0);
+  PRINTING_CHECK("0x1p+1",                ==, sprintf_, buffer, "%a",    2.0);
+  PRINTING_CHECK("0x1p+2",                ==, sprintf_, buffer, "%a",    4.0);
+  PRINTING_CHECK("0x1p+3",                ==, sprintf_, buffer, "%a",    8.0);
+  PRINTING_CHECK("0x1p+4",                ==, sprintf_, buffer, "%a",    16.0);
+  PRINTING_CHECK("0x1p+20",               ==, sprintf_, buffer, "%a",    1048576.0); // i.e. 1024 * 1024
+
+  PRINTING_CHECK("0x1.8p+1",              ==, sprintf_, buffer, "%a",    3.0);
+  PRINTING_CHECK("0x1.4p+2",              ==, sprintf_, buffer, "%a",    5.0);
+  PRINTING_CHECK("0x1.cp+2",              ==, sprintf_, buffer, "%a",    7.0);
+  PRINTING_CHECK("0x1.2p+3",              ==, sprintf_, buffer, "%a",    9.0);
+
+  PRINTING_CHECK("0x1.ep+2",              ==, sprintf_, buffer, "%a",    7.5);
+  PRINTING_CHECK("0x1.02p+4",             ==, sprintf_, buffer, "%a",    16.125);
+  PRINTING_CHECK("0x1.04p+4",             ==, sprintf_, buffer, "%a",    16.25);
+  PRINTING_CHECK("0x1.08p+4",             ==, sprintf_, buffer, "%a",    16.5);
+  PRINTING_CHECK("0x1.1p+4",              ==, sprintf_, buffer, "%a",    17.0);
+  PRINTING_CHECK("0x1.11p+4",             ==, sprintf_, buffer, "%a",    17.0625);
+
+  PRINTING_CHECK("0x1.e24p+16",           ==, sprintf_, buffer, "%a",    123456.0);
+  PRINTING_CHECK("0x1.e240b33333333p+16", ==, sprintf_, buffer, "%a",    123456.7);
+  PRINTING_CHECK("0x1.e240c7ae147aep+16", ==, sprintf_, buffer, "%a",    123456.78);
+  PRINTING_CHECK("0x1.e240c9fbe76c9p+16", ==, sprintf_, buffer, "%a",    123456.789);
+  PRINTING_CHECK("0x1.e240c9fc8f323p+16", ==, sprintf_, buffer, "%a",    123456.78901);
+}
+#endif

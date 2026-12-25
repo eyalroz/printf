@@ -195,6 +195,7 @@ The following format specifiers are supported:
 | `f` or `F` | Decimal floating point   |
 | `e` or `E` | Scientific-notation (exponential) floating point |
 | `g` or `G` | Scientific or decimal floating point |
+| `a`        | Hexadecimal (exponential) floating-point |
 | `c`        | Single character         |
 | `s`        | String of characters     |
 | `p`        | Pointer address          |
@@ -202,7 +203,6 @@ The following format specifiers are supported:
 
 Notes:
 
-* The `%a` specifier for hexadecimal floating-point notation (introduced in C99 and C++11) is _not_ currently supported.
 * If you want to print the percent sign (`%`, US-ASCII character 37), use "%%" in your format string.
 * The C standard library's `printf()`-style functions don't accept `float` arguments, only `double`'s; that is true for this library as well. `float`'s get converted to `double`'s.
 
