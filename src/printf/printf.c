@@ -560,6 +560,7 @@ static void pad_with_leading_zeros_and_account_for_prefix(char* buf, printf_size
   printf_size_t pad_amount;
   if (!(flags & FLAGS_LEFT) && (flags & FLAGS_ZEROPAD) && *width && (negative || (flags & (FLAGS_PLUS | FLAGS_SPACE)))) {
     (*width)--; /* need to conserve space for a prefix character */
+    buffer_size--;
   }
   pad_amount = (!(flags & FLAGS_LEFT) && flags & FLAGS_ZEROPAD) ? *width : (flags & FLAGS_PRECISION) ? precision_pad_amount : 0;
   while ((*len < pad_amount) && (*len < buffer_size)) {

@@ -1353,3 +1353,32 @@ PRINTF_TEST_CASE(g_specifier_precision_above_maximum_supported)
   PRINTING_CHECK("1.50000000000000000",     ==, sprintf_, buffer, "%#.18g", 1.5);
 #endif
 }
+
+PRINTF_TEST_CASE(zero_padding_beyond_buffer_size_keeps_sign)
+{
+  char buffer[base_buffer_size];
+  // Zero padding which doesn't fit in the conversion buffer is cut short,
+  // but the sign must still be printed
+  sprintf_(buffer, "%0*d", PRINTF_INTEGER_BUFFER_SIZE + 1, -5);
+  CHECK(buffer[0] == '-');
+  sprintf_(buffer, "%+0*d", PRINTF_INTEGER_BUFFER_SIZE + 1, 5);
+  CHECK(buffer[0] == '+');
+  sprintf_(buffer, "% 0*d", PRINTF_INTEGER_BUFFER_SIZE + 1, 5);
+  CHECK(buffer[0] == ' ');
+#if PRINTF_SUPPORT_LONG_LONG
+  sprintf_(buffer, "%0*lld", PRINTF_INTEGER_BUFFER_SIZE + 8, -5LL);
+  CHECK(buffer[0] == '-');
+#endif
+#if PRINTF_SUPPORT_DECIMAL_SPECIFIERS
+  sprintf_(buffer, "%0*f", PRINTF_DECIMAL_BUFFER_SIZE + 8, -1.5);
+  CHECK(buffer[0] == '-');
+  sprintf_(buffer, "%+0*f", PRINTF_DECIMAL_BUFFER_SIZE + 1, 1.5);
+  CHECK(buffer[0] == '+');
+#endif
+#if PRINTF_SUPPORT_EXPONENTIAL_SPECIFIERS
+  sprintf_(buffer, "%0*e", PRINTF_DECIMAL_BUFFER_SIZE + 8, -1.5);
+  CHECK(buffer[0] == '-');
+  sprintf_(buffer, "%0*g", PRINTF_DECIMAL_BUFFER_SIZE + 8, -1.5);
+  CHECK(buffer[0] == '-');
+#endif
+}
