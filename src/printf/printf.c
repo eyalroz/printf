@@ -555,6 +555,17 @@ static void out_rev_(output_gadget_t* output, const char* buf, printf_size_t len
   }
 }
 
+static void pad_with_leading_zeros_and_account_for_prefix(char* buf, printf_size_t buffer_size, printf_size_t* len, bool negative, printf_size_t * width, printf_size_t precision_pad_amount, printf_flags_t flags)
+{
+  printf_size_t pad_amount;
+  if (!(flags & FLAGS_LEFT) && (flags & FLAGS_ZEROPAD) && *width && (negative || (flags & (FLAGS_PLUS | FLAGS_SPACE)))) {
+    (*width)--; /* need to conserve space for a prefix character */
+  }
+  pad_amount = (!(flags & FLAGS_LEFT) && flags & FLAGS_ZEROPAD) ? *width : (flags & FLAGS_PRECISION) ? precision_pad_amount : 0;
+  while ((*len < pad_amount) && (*len < buffer_size)) {
+    buf[(*len)++] = '0';
+  }
+}
 
 /*
  * Invoked by print_integer after the actual number has been printed, performing necessary
@@ -564,25 +575,10 @@ static void print_integer_finalization(output_gadget_t* output, char* buf, print
 {
   printf_size_t unpadded_len = len;
 
-  /* pad with leading zeros */
-  {
-    if (!(flags & FLAGS_LEFT)) {
-      if (width && (flags & FLAGS_ZEROPAD) && (negative || (flags & (FLAGS_PLUS | FLAGS_SPACE)))) {
-        width--;
-      }
-      while ((flags & FLAGS_ZEROPAD) && (len < width) && (len < PRINTF_INTEGER_BUFFER_SIZE)) {
-        buf[len++] = '0';
-      }
-    }
-
-    while ((len < precision) && (len < PRINTF_INTEGER_BUFFER_SIZE)) {
-      buf[len++] = '0';
-    }
-
-    if (base == BASE_OCTAL && (len > unpadded_len)) {
-      /* Since we've written some zeros, we've satisfied the alternative format leading space requirement */
-      flags &= ~FLAGS_HASH;
-    }
+  pad_with_leading_zeros_and_account_for_prefix(buf, PRINTF_INTEGER_BUFFER_SIZE, &len, negative, &width, precision, flags);
+  if (base == BASE_OCTAL && (len > unpadded_len)) {
+    /* Since we've actually padded with zeros, we've satisfied the alternative format leading space requirement */
+    flags &= ~FLAGS_HASH;
   }
 
   /* handle hash */
@@ -897,15 +893,8 @@ static void print_broken_up_decimal(
     }
   }
 
-  /* pad leading zeros */
-  if (!(flags & FLAGS_LEFT) && (flags & FLAGS_ZEROPAD)) {
-    if (width && (number_.is_negative || (flags & (FLAGS_PLUS | FLAGS_SPACE)))) {
-      width--;
-    }
-    while ((len < width) && (len < PRINTF_DECIMAL_BUFFER_SIZE)) {
-      buf[len++] = '0';
-    }
-  }
+  /* not passing the precision, because precision-zero-padding is only for integers */
+  pad_with_leading_zeros_and_account_for_prefix(buf, PRINTF_DECIMAL_BUFFER_SIZE, &len, number_.is_negative, &width, 0, flags);
 
   if (len < PRINTF_DECIMAL_BUFFER_SIZE) {
     if (number_.is_negative) {
