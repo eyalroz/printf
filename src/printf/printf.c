@@ -567,6 +567,22 @@ static void pad_with_leading_zeros_and_account_for_prefix(char* buf, printf_size
   }
 }
 
+/* called with the reverse-order buffer, to complete its contents with the printed number's prefix */
+static void append_prefix(char* buf, printf_size_t buffer_size, printf_size_t* len, bool negative, printf_flags_t flags)
+{
+  if (*len < buffer_size) {
+    if (negative) {
+      buf[(*len)++] = '-';
+    }
+    else if (flags & FLAGS_PLUS) {
+      buf[(*len)++] = '+';  /* ignore the space if the '+' exists */
+    }
+    else if (flags & FLAGS_SPACE) {
+      buf[(*len)++] = ' ';
+    }
+  }
+}
+
 /*
  * Invoked by print_integer after the actual number has been printed, performing necessary
  * work on the number's prefix (as the number is initially printed in reverse order)
@@ -608,19 +624,7 @@ static void print_integer_finalization(output_gadget_t* output, char* buf, print
       buf[len++] = '0';
     }
   }
-
-  if (len < PRINTF_INTEGER_BUFFER_SIZE) {
-    if (negative) {
-      buf[len++] = '-';
-    }
-    else if (flags & FLAGS_PLUS) {
-      buf[len++] = '+';  /* ignore the space if the '+' exists */
-    }
-    else if (flags & FLAGS_SPACE) {
-      buf[len++] = ' ';
-    }
-  }
-
+  append_prefix(buf, PRINTF_INTEGER_BUFFER_SIZE, &len, negative, flags);
   out_rev_(output, buf, len, width, flags);
 }
 
@@ -895,19 +899,7 @@ static void print_broken_up_decimal(
 
   /* not passing the precision, because precision-zero-padding is only for integers */
   pad_with_leading_zeros_and_account_for_prefix(buf, PRINTF_DECIMAL_BUFFER_SIZE, &len, number_.is_negative, &width, 0, flags);
-
-  if (len < PRINTF_DECIMAL_BUFFER_SIZE) {
-    if (number_.is_negative) {
-      buf[len++] = '-';
-    }
-    else if (flags & FLAGS_PLUS) {
-      buf[len++] = '+';  /* ignore the space if the '+' exists */
-    }
-    else if (flags & FLAGS_SPACE) {
-      buf[len++] = ' ';
-    }
-  }
-
+  append_prefix(buf, PRINTF_DECIMAL_BUFFER_SIZE, &len, number_.is_negative, flags);
   out_rev_(output, buf, len, width, flags);
 }
 
