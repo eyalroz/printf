@@ -1150,22 +1150,30 @@ static void print_exponential_number(output_gadget_t* output, floating_point_t n
 }
 #endif  /* PRINTF_SUPPORT_EXPONENTIAL_SPECIFIERS */
 
+/* Returns true if a special floating-point value was found; in that case, no further printing work is necessary by the caller */
+static bool check_and_handle_special_values(output_gadget_t* output, floating_point_t value, printf_size_t width, printf_flags_t flags)
+{
+  if (value != value) {
+    out_rev_(output, "nan", 3, width, flags);
+    return true;
+  }
+  if (value < -FP_TYPE_MAX) {
+    out_rev_(output, "fni-", 4, width, flags);
+    return true;
+  }
+  if (value > FP_TYPE_MAX) {
+    out_rev_(output, (flags & FLAGS_PLUS) ? "fni+" : "fni", (flags & FLAGS_PLUS) ? 4U : 3U, width, flags);
+    return true;
+  }
+  return false;
+}
+
 static void print_floating_point(output_gadget_t* output, floating_point_t value, printf_size_t precision, printf_size_t width, printf_flags_t flags, bool prefer_exponential)
 {
   char buf[PRINTF_DECIMAL_BUFFER_SIZE];
   printf_size_t len = 0U;
 
-  /* test for special values */
-  if (value != value) {
-    out_rev_(output, "nan", 3, width, flags);
-    return;
-  }
-  if (value < -FP_TYPE_MAX) {
-    out_rev_(output, "fni-", 4, width, flags);
-    return;
-  }
-  if (value > FP_TYPE_MAX) {
-    out_rev_(output, (flags & FLAGS_PLUS) ? "fni+" : "fni", (flags & FLAGS_PLUS) ? 4U : 3U, width, flags);
+  if (check_and_handle_special_values(output, value, width, flags)) {
     return;
   }
 
