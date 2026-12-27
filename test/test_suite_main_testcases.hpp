@@ -1000,6 +1000,19 @@ PRINTF_TEST_CASE(floating_point_specifiers_precision_and_flags)
   PRINTING_CHECK(" 1.e+01",                 ==, sprintf_, buffer, "%# 01.1g", 9.8);
   // Note: The following value is _barely_ normal; make the mantissa 1.1 and it loses its normality.
   PRINTING_CHECK("1.2345678901e-308",       ==, sprintf_, buffer, "%.10e", 1.2345678901e-308);
+#if PRINTF_USE_DOUBLE_INTERNALLY
+  // Subnormal (denormal) values; see issue #72
+  PRINTING_CHECK("4.940656e-324",           ==, sprintf_, buffer, "%e", 4.9406564584124654e-324);
+  PRINTING_CHECK("5e-324",                  ==, sprintf_, buffer, "%.0e", 4.9406564584124654e-324);
+  PRINTING_CHECK("-1.000e-320",             ==, sprintf_, buffer, "%.3e", -1e-320);
+  PRINTING_CHECK("+2.96e-323",              ==, sprintf_, buffer, "%+.2e", 3e-323);
+  PRINTING_CHECK("  1.0e-315",              ==, sprintf_, buffer, "%10.1e", 1e-315);
+  PRINTING_CHECK("1.5e-310",                ==, sprintf_, buffer, "%g", 1.5e-310);
+  PRINTING_CHECK("-1e-310     ",            ==, sprintf_, buffer, "%-12.3g", -1e-310);
+  PRINTING_CHECK("2.22507E-308",            ==, sprintf_, buffer, "%G", 2.2250738585072009e-308);
+  PRINTING_CHECK("1.234567890123e-308",     ==, sprintf_, buffer, "%.12e", 1.2345678901234567e-308);
+  PRINTING_CHECK("-9.876543210988e-312",    ==, sprintf_, buffer, "%.12e", -9.87654321099e-312);
+#endif
   // Rounding-focused checks
   PRINTING_CHECK("4.895512e+04",            ==, sprintf_, buffer, "%e", 48955.125);
   PRINTING_CHECK("9.2524e+04",              ==, sprintf_, buffer, "%.4e", 92523.5);

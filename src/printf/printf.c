@@ -295,7 +295,9 @@ typedef uint32_t printf_fp_uint_t;
 #define FP_TYPE_EXPONENT_MASK  0xFFU
 #define FP_TYPE_BASE_EXPONENT  127
 #define FP_TYPE_MAX            FLT_MAX
+#define FP_TYPE_MIN            FLT_MIN
 #define FP_TYPE_MAX_10_EXP     FLT_MAX_10_EXP
+#define FP_TYPE_MAX_POWER_OF_10 1e38f
 #define NUM_DECIMAL_DIGITS_IN_FP_INTEGRAL_COMPONENT_T 11
 #define FP_TYPE_MAX_SUBNORMAL_EXPONENT_OF_10 -38
 #define FP_TYPE_MAX_SUBNORMAL_POWER_OF_10 1e-38f
@@ -307,7 +309,9 @@ typedef uint64_t printf_fp_uint_t;
 #define FP_TYPE_EXPONENT_MASK  0x7FFU
 #define FP_TYPE_BASE_EXPONENT  1023
 #define FP_TYPE_MAX            DBL_MAX
+#define FP_TYPE_MIN            DBL_MIN
 #define FP_TYPE_MAX_10_EXP     DBL_MAX_10_EXP
+#define FP_TYPE_MAX_POWER_OF_10 1e308
 #define NUM_DECIMAL_DIGITS_IN_FP_INTEGRAL_COMPONENT_T 18
 #define FP_TYPE_MAX_SUBNORMAL_EXPONENT_OF_10 -308
 #define FP_TYPE_MAX_SUBNORMAL_POWER_OF_10 1e-308
@@ -1004,16 +1008,29 @@ static void print_exponential_number(output_gadget_t* output, floating_point_t n
   printf_size_t exp10_part_width;
   printf_size_t decimal_part_width;
   printf_size_t printed_exponential_start_pos;
+  /* How much we've scaled a subnormal number up by (as a power of 10), see below */
+  int subnormal_exp10_offset = 0;
 
 
   /* Determine the decimal exponent */
   if (abs_number == (floating_point_t) 0.0) {
-    /* TODO: This is a special-case for 0.0 (and -0.0); but proper handling is required for denormals more generally. */
     floored_exp10 = 0; /* ... and no need to set a normalization factor or check the powers table */
   }
   else  {
-    floating_point_t exp10 = log10_of_positive(abs_number);
+    floating_point_t exp10;
     floating_point_t p10;
+    if (abs_number < FP_TYPE_MIN) {
+      /*
+       * A subnormal (denormal) number: The exponent estimation and the normalization below
+       * assume a normal value, with its implicit leading 1 bit; so we first scale the number
+       * up by the largest representable power of 10. This brings it into [10^-16, 10) or so
+       * (for doubles), where the normalization factor comes from the precomputed powers table.
+       * We account for the scaling in the exponent later.
+       */
+      abs_number *= FP_TYPE_MAX_POWER_OF_10;
+      subnormal_exp10_offset = FP_TYPE_MAX_10_EXP;
+    }
+    exp10 = log10_of_positive(abs_number);
     floored_exp10 = bastardized_floor(exp10);
     p10 = pow10_of_int(floored_exp10);
     /* correct for rounding errors */
@@ -1064,6 +1081,9 @@ static void print_exponential_number(output_gadget_t* output, floating_point_t n
     (floored_exp10 == 0) ?
     get_components(SIGN(negative, abs_number), precision) :
     get_normalized_components(negative, precision, abs_number, normalization, floored_exp10);
+
+  /* The exponent of the original number, if we had scaled it up as a subnormal */
+  floored_exp10 -= subnormal_exp10_offset;
 
   /*
    * Account for roll-over, e.g. rounding from 9.99 to 100.0 - which effects
