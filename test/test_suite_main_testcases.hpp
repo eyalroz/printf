@@ -1382,3 +1382,33 @@ PRINTF_TEST_CASE(zero_padding_beyond_buffer_size_keeps_sign)
   CHECK(buffer[0] == '-');
 #endif
 }
+
+PRINTF_TEST_CASE(subnormal_values_with_exponential_specifier) {
+  char buffer[base_buffer_size];
+  (void) buffer;
+#if PRINTF_USE_DOUBLE_INTERNALLY
+  PRINTING_CHECK("4.940656e-324",           ==, sprintf_, buffer, "%e", 4.9406564584124654e-324);
+  PRINTING_CHECK("5e-324",                  ==, sprintf_, buffer, "%.0e", 4.9406564584124654e-324);
+  PRINTING_CHECK("-1.000e-320",             ==, sprintf_, buffer, "%.3e", -1e-320);
+  PRINTING_CHECK("+2.96e-323",              ==, sprintf_, buffer, "%+.2e", 3e-323);
+  PRINTING_CHECK("  1.0e-315",              ==, sprintf_, buffer, "%10.1e", 1e-315);
+  PRINTING_CHECK("1.5e-310",                ==, sprintf_, buffer, "%g", 1.5e-310);
+  PRINTING_CHECK("-1e-310     ",            ==, sprintf_, buffer, "%-12.3g", -1e-310);
+  PRINTING_CHECK("2.22507E-308",            ==, sprintf_, buffer, "%G", 2.2250738585072009e-308);
+  PRINTING_CHECK("1.234567890123e-308",     ==, sprintf_, buffer, "%.12e", 1.2345678901234567e-308);
+  PRINTING_CHECK("-9.876543210988e-312",    ==, sprintf_, buffer, "%.12e", -9.87654321099e-312);
+#else
+  // using single-precision internally
+  PRINTING_CHECK("1.401298e-45",            ==, sprintf_, buffer, "%e", 1.401298464324817e-45);
+  PRINTING_CHECK("1e-45",                   ==, sprintf_, buffer, "%.0e", 1.401298464324817e-45);
+  PRINTING_CHECK("-1.000e-41",              ==, sprintf_, buffer, "%.3e", -1e-41);
+  PRINTING_CHECK("+2.9e-44",                ==, sprintf_, buffer, "%+.1e", 3e-44);
+  PRINTING_CHECK("   1.0e-36",              ==, sprintf_, buffer, "%10.1e", 1e-36);
+  PRINTING_CHECK("1.5e-31",                 ==, sprintf_, buffer, "%.5g", 1.5e-31); // but "%.6g" fails
+  PRINTING_CHECK("-1e-31      ",            ==, sprintf_, buffer, "%-12.3g", -1e-31);
+  PRINTING_CHECK("2.2251E-29",              ==, sprintf_, buffer, "%.5G", 2.2250738585072009e-29); // but "%.6G" fails
+  PRINTING_CHECK("1.23457e-29",             ==, sprintf_, buffer, "%.5e", 1.2345678901234567e-29); // but "%.6e" fails
+  PRINTING_CHECK("-9.8765e-33",             ==, sprintf_, buffer, "%.4e", -9.87654321099e-33); // but "%.5e" fails
+#endif // PRINTF_USE_DOUBLE_INTERNALLY
+
+}
