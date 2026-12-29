@@ -1202,8 +1202,7 @@ static void print_floating_point(output_gadget_t* output, floating_point_t value
     precision = PRINTF_DEFAULT_FLOAT_PRECISION;
   }
 
-  if (!prefer_exponential &&
-      ((value > PRINTF_FLOAT_NOTATION_THRESHOLD) || (value < -PRINTF_FLOAT_NOTATION_THRESHOLD))) {
+  if (!prefer_exponential && PRINTF_ABS(value) > PRINTF_FLOAT_NOTATION_THRESHOLD) {
     /*
      * The required behavior of standard printf is to print _every_ integral-part digit -- which could mean
      * printing hundreds of characters, overflowing any fixed internal buffer and necessitating a more complicated
