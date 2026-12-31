@@ -1173,19 +1173,24 @@ static void print_exponential_number(output_gadget_t* output, floating_point_t n
 /* Returns true if a special floating-point value was found; in that case, no further printing work is necessary by the caller */
 static bool check_and_handle_special_values(output_gadget_t* output, floating_point_t value, printf_size_t width, printf_flags_t flags)
 {
-  if (value != value) {
-    out_rev_(output, "nan", 3, width, flags);
-    return true;
+  const char* reversed_name = "nan";
+  const int case_offset = (flags & FLAGS_UPPERCASE) ? 'a' - 'A' : 0;
+  char sign = (flags & FLAGS_PLUS) ? '+' : (flags & FLAGS_SPACE) ? ' ' : '\0';
+  char reversed[4];
+  printf_size_t len;
+
+  if (value >= -FP_TYPE_MAX && value <= FP_TYPE_MAX) {
+    return false;
   }
-  if (value < -FP_TYPE_MAX) {
-    out_rev_(output, "fni-", 4, width, flags);
-    return true;
+  if (value == value) { /* not a NaN, hence an infinity */
+    reversed_name = "fni";
+    if (value < 0) { sign = '-'; }
   }
-  if (value > FP_TYPE_MAX) {
-    out_rev_(output, (flags & FLAGS_PLUS) ? "fni+" : "fni", (flags & FLAGS_PLUS) ? 4U : 3U, width, flags);
-    return true;
-  }
-  return false;
+  for (len = 0U; len < 3U; len++) { reversed[len] = (char)(reversed_name[len] - case_offset); }
+  if (sign) { reversed[len++] = sign; }
+  /* The '0' flag does not apply to infinities and NaNs */
+  out_rev_(output, reversed, len, width, flags & ~FLAGS_ZEROPAD);
+  return true;
 }
 
 static void print_floating_point(output_gadget_t* output, floating_point_t value, printf_size_t precision, printf_size_t width, printf_flags_t flags, bool prefer_exponential)

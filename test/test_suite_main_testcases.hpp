@@ -743,11 +743,17 @@ PRINTF_TEST_CASE(infinity_and_not_a_number_values)
   PRINTING_CHECK("     nan",                ==, sprintf_, buffer, "%8f", (double) NAN);
   PRINTING_CHECK("     inf",                ==, sprintf_, buffer, "%8f", (double) INFINITY);
   PRINTING_CHECK("-inf    ",                ==, sprintf_, buffer, "%-8f", (double) -INFINITY);
+  PRINTING_CHECK("     inf",                ==, sprintf_, buffer, "%08f", (double) INFINITY);
+  PRINTING_CHECK("     nan",                ==, sprintf_, buffer, "%08f", (double) NAN);
+  PRINTING_CHECK(" inf +nan",               ==, sprintf_, buffer, "% f %+f", (double) INFINITY, (double) NAN);
+  PRINTING_CHECK("INF -INF",                ==, sprintf_, buffer, "%F %F", (double) INFINITY, (double) -INFINITY);
 #endif
 #if PRINTF_SUPPORT_EXPONENTIAL_SPECIFIERS
   PRINTING_CHECK("     nan",                ==, sprintf_, buffer, "%8e", (double) NAN);
   PRINTING_CHECK("     inf",                ==, sprintf_, buffer, "%8e", (double) INFINITY);
   PRINTING_CHECK("-inf    ",                ==, sprintf_, buffer, "%-8e", (double) -INFINITY);
+  PRINTING_CHECK("    -inf",                ==, sprintf_, buffer, "%08e", (double) -INFINITY);
+  PRINTING_CHECK("INF NAN",                 ==, sprintf_, buffer, "%E %G", (double) INFINITY, (double) NAN);
 #endif
 }
 
