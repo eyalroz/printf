@@ -1003,7 +1003,6 @@ static void print_exponential_number(output_gadget_t* output, floating_point_t n
   bool abs_exp10_covered_by_powers_table;
   struct scaling_factor normalization;
   struct floating_point_components decimal_part_components;
-  int original_floored_exp10;
   bool fall_back_to_decimal_only_mode;
   printf_size_t exp10_part_width;
   printf_size_t decimal_part_width;
@@ -1087,10 +1086,8 @@ static void print_exponential_number(output_gadget_t* output, floating_point_t n
 
   /*
    * Account for roll-over, e.g. rounding from 9.99 to 100.0 - which effects
-   * the exponent and may require additional tweaking of the parts
-   * (and saving the floored_exp10 in case we'll need to undo the roll-over).
+   * the exponent and may require additional tweaking of the parts.
    */
-  original_floored_exp10 = floored_exp10;
   if (decimal_part_components.integral >= 10) {
     floored_exp10++;
     decimal_part_components.integral = 1;
@@ -1112,8 +1109,11 @@ static void print_exponential_number(output_gadget_t* output, floating_point_t n
       }
       precision--;
     }
-    floored_exp10 = original_floored_exp10;
     decimal_part_components = get_components(SIGN(negative, abs_number), precision);
+    /*
+     * Check for a roll-over which only occurs now. One we've already noticed above is reflected
+     * in floored_exp10, and thus in the precision, so it must not reduce the precision again.
+     */
     if ((flags & FLAGS_ADAPT_EXP) && floored_exp10 >= -1 && decimal_part_components.integral == (fp_integral_component_t) powers_of_10[floored_exp10 + 1]) {
       floored_exp10++; /* Not strictly necessary, since floored_exp10 is no longer really used */
       if (precision > 0U) { precision--; }
