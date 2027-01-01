@@ -1197,9 +1197,18 @@ static void print_floating_point(output_gadget_t* output, floating_point_t value
     return;
   }
 
-  /* set default precision, if not set explicitly */
   if (!(flags & FLAGS_PRECISION)) {
     precision = PRINTF_DEFAULT_FLOAT_PRECISION;
+  }
+
+  /* limit precision so that our buffer holding the fractional part does not overflow, and other code assuming
+   * a supported precision does not fail. Note that this does _not_ ensure a correct result for higher precisions
+   * only a more sane (and safe) behavior. */
+  while (precision > PRINTF_MAX_SUPPORTED_PRECISION) {
+    if ((len < PRINTF_DECIMAL_BUFFER_SIZE) && (!(flags & FLAGS_ADAPT_EXP) || (flags & FLAGS_HASH))) {
+      buf[len++] = '0'; /* Respects the precision in terms of result length only */
+    }
+    precision--;
   }
 
   if (!prefer_exponential && PRINTF_ABS(value) > PRINTF_FLOAT_NOTATION_THRESHOLD) {
@@ -1212,14 +1221,6 @@ static void print_floating_point(output_gadget_t* output, floating_point_t value
     print_exponential_number(output, value, precision, width, flags, buf, len);
 #endif
     return;
-  }
-
-  /* limit precision so that our integer holding the fractional part does not overflow */
-  while ((len < PRINTF_DECIMAL_BUFFER_SIZE) && (precision > PRINTF_MAX_SUPPORTED_PRECISION)) {
-    if (!(flags & FLAGS_ADAPT_EXP) || (flags & FLAGS_HASH)) {
-      buf[len++] = '0'; /* This respects the precision in terms of result length only */
-    }
-    precision--;
   }
 
 #if PRINTF_SUPPORT_EXPONENTIAL_SPECIFIERS

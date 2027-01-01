@@ -1214,6 +1214,7 @@ PRINTF_TEST_CASE(misc)
   PRINTING_CHECK("hi x",                    ==, sprintf_, buffer, "%*sx", -3, mkstr("hi"));
   PRINTING_CHECK("00123               ",    ==, sprintf_, buffer, "%-20.5i", 123);
   PRINTING_CHECK("-67224.546875000000000000", ==, sprintf_, buffer, "%.18f", -67224.546875);
+  PRINTING_CHECK("2.000000000000000000e+09", ==, sprintf_, buffer, "%.18f", 2e9);
 #endif
 #if PRINTF_SUPPORT_EXPONENTIAL_SPECIFIERS
   PRINTING_CHECK("0.33",                    ==, sprintf_, buffer, "%.*g", 2, 0.33333333);
