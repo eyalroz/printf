@@ -1354,6 +1354,22 @@ PRINTF_TEST_CASE(g_specifier_precision_above_maximum_supported)
 #endif
 }
 
+PRINTF_TEST_CASE(g_specifier_alternate_form_keeps_all_significant_digits)
+{
+  char buffer[base_buffer_size];
+  // With the # flag, %g keeps trailing zeros - so that exactly as many significant digits
+  // as the precision calls for must be printed, also when a power of 10 is reached
+  PRINTING_CHECK("100.000",                 ==, sprintf_, buffer, "%#g", 100.0);
+  PRINTING_CHECK("-100.000",                ==, sprintf_, buffer, "%#g", -100.0);
+  PRINTING_CHECK("1000.00",                 ==, sprintf_, buffer, "%#G", 1000.0);
+  PRINTING_CHECK("100.0",                   ==, sprintf_, buffer, "%#.4g", 100.0);
+  PRINTING_CHECK("  100.000",               ==, sprintf_, buffer, "%#9g", 100.0);
+  // ... including by rounding up
+  PRINTING_CHECK("1.0",                     ==, sprintf_, buffer, "%#.2g", 0.999);
+  PRINTING_CHECK("10.0",                    ==, sprintf_, buffer, "%#.3g", 9.9999);
+  PRINTING_CHECK("100.0",                   ==, sprintf_, buffer, "%#.4g", 99.999);
+}
+
 PRINTF_TEST_CASE(zero_padding_beyond_buffer_size_keeps_sign)
 {
   char buffer[base_buffer_size];
